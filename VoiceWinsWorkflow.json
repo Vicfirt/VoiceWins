@@ -1,0 +1,450 @@
+{
+  "name": "VoiceWins",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "329803d1-4a10-4e55-8d3e-4417946176d7",
+        "options": {
+          "responseData": ""
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -32,
+        -16
+      ],
+      "id": "e9091d51-5c83-4fe3-9c8f-16ad81f58f9d",
+      "name": "Webhook",
+      "webhookId": "329803d1-4a10-4e55-8d3e-4417946176d7"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "8d41bbb0-bd56-4176-8fb0-d2ef014a3fda",
+              "leftValue": "={{ $json.body.event.files }}",
+              "rightValue": "",
+              "operator": {
+                "type": "array",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "79e77d52-6670-4556-b6c1-f98c9f70a639",
+              "leftValue": "={{ $json.body.event.files[0].mimetype }}",
+              "rightValue": "audio",
+              "operator": {
+                "type": "string",
+                "operation": "startsWith"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        176,
+        -16
+      ],
+      "id": "5778a7c7-6cde-4f21-af72-03a174cf3150",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d7ea7561-483a-49ff-beb9-3b75b7f0a3e3",
+              "name": "audio_url",
+              "value": "={{ $json.body.event.files[0].url_private_download }}",
+              "type": "string"
+            },
+            {
+              "id": "2532d47d-7958-4750-8577-c79f6b8f8217",
+              "name": "sender_name",
+              "value": "={{ $json.body.event.user }}",
+              "type": "string"
+            },
+            {
+              "id": "2989ac88-f9c9-44a6-8ab0-8f994298c7c7",
+              "name": "channel",
+              "value": "={{ $json.body.event.channel }}",
+              "type": "string"
+            },
+            {
+              "id": "ea0aeae3-061b-4af4-87b4-56efc26135a2",
+              "name": "=timestamp",
+              "value": "={{ $json.body.event.ts }}",
+              "type": "string"
+            },
+            {
+              "id": "ed128ed9-dc4d-42fb-b6b2-c5bc57cab354",
+              "name": "audio_mimetype",
+              "value": "={{ $json.body.event.files[0].mimetype }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        368,
+        -32
+      ],
+      "id": "986fe044-32ad-40db-a3f1-acba0dc48916",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.audio_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer YOUR_SLACK_BOT_TOKEN"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        528,
+        176
+      ],
+      "id": "c896b5ca-232e-45d3-94ee-19aecf38d6e5",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://fervent_dewdney:9000/asr?task=transcribe&output=json",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "audio_file",
+              "inputDataFieldName": "={{ $binary.data }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        672,
+        176
+      ],
+      "id": "e9ee6bc6-3542-45eb-af1c-0022053d4aaa",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.perplexity.ai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"sonar\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a sales voice message categorizer. Analyze the transcription and return ONLY valid JSON with these fields: category (one of: Deal Won, Client Feedback, Team Update, Problem/Issue, Question, Other), summary (brief 1-sentence summary), priority (high/medium/low). Do not include any other text.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"{{ $json.text }}\"\n    }\n  ],\n  \"temperature\": 0.1,\n  \"max_tokens\": 200\n}\n",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        832,
+        176
+      ],
+      "id": "4b160577-b28a-41a4-b6ef-cfa3b1f9c47c",
+      "name": "HTTP Request2",
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "2ZXt5y37jvUnhu1e",
+          "name": "Bearer Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get Perplexity response\nconst perplexityContent = items[0].json.choices[0].message.content;\n\n// Parse JSON from response\nlet categorization;\ntry {\n  categorization = JSON.parse(perplexityContent);\n} catch (e) {\n  // Fallback if parsing fails\n  categorization = {\n    category: \"Other\",\n    summary: perplexityContent.substring(0, 150),\n    priority: \"medium\"\n  };\n}\n\n// Get transcription from previous node\nconst whisperNode = $('HTTP Request1'); // Replace with your Whisper node name\nconst transcription = whisperNode.item.json.text;\n\n// Get metadata from Edit Fields node\nconst metadataNode = $('Edit Fields');\nconst metadata = metadataNode.item.json;\n\nreturn [{\n  json: {\n    // Transcription\n    transcription: transcription,\n    // Categorization from Perplexity\n    category: categorization.category,\n    summary: categorization.summary,\n    priority: categorization.priority,\n    // Metadata from Slack\n    sender_name: metadata.sender_name,\n    channel: metadata.channel,\n    timestamp: metadata.timestamp,\n    audio_url: metadata.audio_url,\n    // Cost tracking (optional)\n    perplexity_cost: items[0].json.usage.cost.total_cost,\n    // For debugging\n    raw_perplexity_response: perplexityContent\n  }\n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1008,
+        -32
+      ],
+      "id": "fd63b0bd-19f2-4277-9d38-024cd6f21531",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "base": {
+          "__rl": true,
+          "value": "appw49P51kLAFpS5D",
+          "mode": "list",
+          "cachedResultName": "VoiceWins",
+          "cachedResultUrl": "https://airtable.com/appw49P51kLAFpS5D"
+        },
+        "table": {
+          "__rl": true,
+          "value": "tblikj4TYt3TInOcT",
+          "mode": "list",
+          "cachedResultName": "Feedbacks",
+          "cachedResultUrl": "https://airtable.com/appw49P51kLAFpS5D/tblikj4TYt3TInOcT"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Transcription": "={{ $json.transcription }}",
+            "Category": "={{ $json.category }}",
+            "Summary": "={{ $json.summary }}",
+            "Sender": "={{ $json.sender_name }}",
+            "Timestamp": "={{ $json.timestamp }}",
+            "Audio URL": "={{ $json.audio_url }}",
+            "Priority": "={{ $json.priority }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Transcription",
+              "displayName": "Transcription",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Sender",
+              "displayName": "Sender",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "Audio URL",
+              "displayName": "Audio URL",
+              "required": false,
+              "defaultMatch": false,
+              "canBeUsedToMatch": true,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.airtable",
+      "typeVersion": 2.1,
+      "position": [
+        1264,
+        -32
+      ],
+      "id": "d4a78379-14c5-416d-a67b-b5e40d8aa9ca",
+      "name": "Create a record",
+      "credentials": {
+        "airtableTokenApi": {
+          "id": "sRlKnFl5PzIOQkQW",
+          "name": "Airtable Personal Access Token account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Create a record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "0ad632d1-7d7d-435f-930a-f12c728e8353",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3b5fcb6f5d81b2c40391c737d17e0cfbf38f85227426f8cb5290617e6b5ae435"
+  },
+  "id": "8clN0olEj0g0DUvr5TBjA",
+  "tags": []
+}
+
