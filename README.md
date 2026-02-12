@@ -45,12 +45,22 @@ To run this workflow, you will need:
 
 1.  **Import the Workflow**: Import the `VoiceWinsWorkflow.json` file into your n8n instance.
 2.  **Configure Credentials**:
-    *   Set up **Slack Auth** (Bearer Token) in the "HTTP Request" node.
-    *   Add your **Perplexity API Key** in the "HTTP Request2" node.
-    *   Configure your **Airtable** credentials in the final node.
+    *   **Slack**: In the **HTTP Request** node, replace `YOUR_SLACK_BOT_TOKEN` in the headers with your actual Slack Bot User OAuth Token (usually starts with `xoxb-`).
+    *   **Perplexity AI**: In the **HTTP Request2** node, click on "Authentication" and create a new "Header Auth" credential. Alternatively, use the existing Bearer Auth and paste your Perplexity API key.
+    *   **Airtable**: In the **Create a record** node, create a new "Airtable Personal Access Token" credential and paste your Airtable token. Ensure the token has `data.records:write` scope for the specific base.
 3.  **Update URLs**:
-    *   Update the ASR service URL if it's not running at `http://localhost:9000`.
+    *   Update the ASR service URL if it's not running at `http://whisper-asr:9000`.
 4.  **Activate**: Turn on the workflow and point your Slack Webhook to the n8n Webhook URL.
+
+> **Note on Security**: Never commit your actual API keys to a public repository. This project uses placeholders like `YOUR_SLACK_BOT_TOKEN` to prevent accidental exposure.
+
+## 🔑 Required API Keys & Where to Find Them
+
+| Service | Key Needed | Where to find |
+| :--- | :--- | :--- |
+| **Slack** | Bot User OAuth Token | [Slack API Dashboard](https://api.slack.com/apps) > Your App > OAuth & Permissions |
+| **Perplexity** | API Key | [Perplexity Settings](https://www.perplexity.ai/settings/api) |
+| **Airtable** | Personal Access Token | [Airtable Builder Tokens](https://airtable.com/create/tokens) |
 
 ## 📊 Categorization Logic
 
