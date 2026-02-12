@@ -6,6 +6,8 @@ services:
     environment:
       - ASR_MODEL=base
       - ASR_ENGINE=openai_whisper
+    networks:
+      - voicewins-net
     restart: unless-stopped
 
   n8n:
@@ -17,7 +19,13 @@ services:
       - NODE_ENV=production
     volumes:
       - n8n_data:/home/node/.n8n
+    networks:
+      - voicewins-net
     restart: unless-stopped
+
+networks:
+  voicewins-net:
+    driver: bridge
 
 volumes:
   n8n_data:

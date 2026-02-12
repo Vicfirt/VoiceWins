@@ -141,7 +141,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://fervent_dewdney:9000/asr?task=transcribe&output=json",
+        "url": "http://whisper-asr:9000/asr?task=transcribe&output=json",
         "sendBody": true,
         "contentType": "multipart-form-data",
         "bodyParameters": {
