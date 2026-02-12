@@ -10,6 +10,20 @@ VoiceWins is an automated n8n workflow designed to streamline the processing of 
 4.  **AI Categorization**: Uses Perplexity AI (Sonar model) to analyze the sentiment, categorize the message (e.g., Deal Won, Feedback, Issue), and generate a brief summary.
 5.  **Data Persistence**: Logs the transcription, category, summary, priority, and metadata into Airtable for tracking and action.
 
+## 📸 Visuals
+
+### 1. The Input (Slack)
+![Slack Voice Message](screenshots/input-slack.png)
+*A voice message is received in a designated Slack channel.*
+
+### 2. The Automation (n8n)
+![n8n Workflow](screenshots/workflow.png)
+*The n8n workflow orchestrates audio downloading, Whisper ASR transcription, and Perplexity AI analysis.*
+
+### 3. The Outcome (Airtable)
+![Airtable Result](screenshots/outcome.png)
+*The transcribed, summarized, and categorized message is automatically logged in Airtable for the sales team.*
+
 ## 🛠 Tech Stack
 
 *   **n8n**: Workflow automation and orchestration.
